@@ -1,0 +1,1785 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>居酒屋 席・予約管理</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d252c;
+      --muted: #66727d;
+      --line: #d9e0e6;
+      --soft: #f4f7f9;
+      --free: #f8fafb;
+      --normal: #bfefff;
+      --warn: #fff08a;
+      --danger: #ffc1d6;
+      --green: #cdeccd;
+      --accent: #006d77;
+      --accent-dark: #044f57;
+      --shadow: 0 10px 28px rgba(30, 43, 52, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #eef3f6;
+      color: var(--ink);
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      min-height: 42px;
+      padding: 0 14px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button.secondary {
+      background: #e7eef2;
+      color: var(--ink);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--accent-dark);
+      border: 1px solid var(--line);
+    }
+
+    button.danger {
+      background: #b83c56;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: white;
+      color: var(--ink);
+    }
+
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    label {
+      display: grid;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      background: white;
+      border-bottom: 1px solid var(--line);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+
+    .header-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+
+    .date-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .date-label input {
+      width: 148px;
+      min-height: 34px;
+      padding: 6px 8px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) 1fr;
+      gap: 14px;
+      padding: 14px;
+      align-items: start;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: clip;
+    }
+
+    .panel-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .panel-body {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      background: var(--soft);
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .toggle-row input {
+      width: 24px;
+      min-height: 24px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px;
+      background: #e5edf2;
+      border-radius: 8px;
+    }
+
+    .tabs button {
+      min-height: 38px;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 7px;
+    }
+
+    .tabs button.active {
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 1px 6px rgba(20, 32, 40, .12);
+    }
+
+    .tab-panel {
+      background: #eef7f4;
+      border: 1px solid #c9e2dc;
+      border-radius: 8px;
+      padding: 12px;
+      display: grid;
+      gap: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
+    }
+
+    .timeline-wrap {
+      overflow: auto;
+      max-height: calc(100vh - 92px);
+      background: white;
+    }
+
+    .timeline {
+      min-width: 980px;
+      position: relative;
+    }
+
+    .time-row,
+    .seat-row {
+      display: grid;
+      grid-template-columns: 96px repeat(14, 64px);
+      position: relative;
+      grid-auto-rows: 62px;
+      height: 62px;
+    }
+
+    .time-cell, .seat-label, .slot {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      min-height: 48px;
+    }
+
+    .time-cell {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #f9fbfc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .corner {
+      left: 0;
+      z-index: 5;
+    }
+
+    .seat-label {
+      grid-row: 1;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #f9fbfc;
+      padding: 8px;
+      display: grid;
+      align-content: center;
+      gap: 2px;
+      font-weight: 900;
+      min-height: 62px;
+    }
+
+    .seat-label span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .slot {
+      grid-row: 1;
+      background: var(--free);
+      min-height: 62px;
+      cursor: pointer;
+    }
+
+    .booking {
+      position: absolute;
+      top: 7px;
+      left: var(--booking-left);
+      width: var(--booking-width);
+      height: var(--booking-height, 48px);
+      margin: 0;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,.12);
+      min-height: 48px;
+      max-height: none;
+      overflow: hidden;
+      display: grid;
+      align-content: center;
+      line-height: 1.15;
+      box-shadow: 0 2px 8px rgba(20, 32, 40, .10);
+      cursor: pointer;
+      z-index: 1;
+    }
+
+    .booking small {
+      color: rgba(0,0,0,.66);
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .booking strong {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .drink-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 20px;
+      border-radius: 999px;
+      padding: 0 7px;
+      margin-left: 4px;
+      background: #1b7f5c;
+      color: white;
+      font-size: 11px;
+      font-weight: 900;
+      vertical-align: 1px;
+    }
+
+    .status-normal { background: var(--normal); }
+    .status-warn { background: var(--warn); }
+    .status-danger { background: var(--danger); }
+    .status-reserved { background: var(--green); }
+
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .list-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+      background: #fbfdfe;
+    }
+
+    .item-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 900;
+    }
+
+    .item-title span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .item-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .item-actions button {
+      min-height: 36px;
+      padding: 0 8px;
+      font-size: 13px;
+    }
+
+    .recommendation {
+      background: #f8fbfc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .recommendation.error {
+      background: #fff4f6;
+      border-color: #f0a7b8;
+    }
+
+    .rec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+    }
+
+    .rec-row span {
+      color: var(--accent-dark);
+      font-size: 18px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 26px;
+      border-radius: 999px;
+      padding: 0 10px;
+      background: #edf4f5;
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .guide-section {
+      display: grid;
+      gap: 8px;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .guide-section.primary {
+      background: #fffaf0;
+      border: 1px solid #ead9ad;
+    }
+
+    .guide-section.secondary-guide {
+      background: #f8fbfc;
+      border: 1px solid var(--line);
+    }
+
+    .time-selects {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .hidden { display: none !important; }
+
+    dialog {
+      width: min(620px, calc(100vw - 28px));
+      border: 0;
+      border-radius: 8px;
+      padding: 0;
+      box-shadow: 0 24px 60px rgba(0,0,0,.25);
+    }
+
+    dialog::backdrop {
+      background: rgba(14, 25, 32, .45);
+    }
+
+    .dialog-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 860px) {
+      header {
+        grid-template-columns: 1fr;
+      }
+
+      .header-meta {
+        justify-content: flex-start;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .timeline-wrap {
+        max-height: none;
+      }
+
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>居酒屋 席・予約管理</h1>
+        <div class="muted">予約、入店、退席予定、次の案内候補をまとめて確認</div>
+      </div>
+      <div class="header-meta">
+        <label class="date-label">営業日
+          <input id="businessDate" type="date">
+        </label>
+        <label class="date-label">テスト時刻
+          <input id="testNowTime" type="time" step="300">
+        </label>
+        <button class="ghost" id="clearTestNowBtn" type="button">実時刻</button>
+        <span class="pill" id="nowText"></span>
+        <span class="pill" id="countText"></span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>入力</h2>
+          <button class="ghost" id="resetDemoBtn">この日を空にする</button>
+        </div>
+        <div class="panel-body">
+          <div class="tabs" role="tablist">
+            <button class="active" data-tab="walkin">新規</button>
+            <button data-tab="reserve">予約</button>
+            <button data-tab="search">案内</button>
+          </div>
+
+          <form id="walkinForm" class="tab-panel" novalidate>
+            <div class="grid-2">
+              <label>人数
+                <select name="partySize" required>
+                  <option>1</option>
+                  <option selected>2</option>
+                  <option>3</option>
+                  <option>4</option>
+                  <option>5</option>
+                  <option>6</option>
+                  <option>7</option>
+                  <option>8</option>
+                </select>
+              </label>
+              <label>席
+                <select name="seatId" required></select>
+              </label>
+            </div>
+            <div class="grid-2">
+              <label>入店時刻
+                <input name="start" type="time" step="300" required>
+              </label>
+              <div class="grid-2">
+                <label>見積もり 時間
+                  <select name="durationHours">
+                    <option value="0">0時間</option>
+                    <option value="1">1時間</option>
+                    <option value="2" selected>2時間</option>
+                    <option value="3">3時間</option>
+                  </select>
+                </label>
+                <label aria-label="分">
+                  <select name="durationMinutes">
+                    <option value="0">0分</option>
+                    <option value="10" selected>10分</option>
+                    <option value="20">20分</option>
+                    <option value="30">30分</option>
+                    <option value="40">40分</option>
+                    <option value="50">50分</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <label class="toggle-row">
+              <span>席余裕あり</span>
+              <input name="limited" type="checkbox">
+            </label>
+            <label class="toggle-row">
+              <span>飲み放題</span>
+              <input name="allYouCanDrink" type="checkbox">
+            </label>
+            <label>名前・メモ
+              <input name="name" placeholder="例: 田中様 / 1時間半利用確認済み">
+            </label>
+            <button type="submit">新規</button>
+          </form>
+
+          <section class="guide-section secondary-guide walkin-only">
+            <div class="item-title">
+              <strong>おすすめ</strong>
+              <span id="walkinQuickGuideTime"></span>
+            </div>
+            <div id="walkinQuickRecommendations" class="list"></div>
+          </section>
+
+          <form id="reserveForm" class="tab-panel hidden" novalidate>
+            <div class="grid-2">
+              <label>人数
+                <select name="partySize" required>
+                  <option>1</option>
+                  <option>2</option>
+                  <option>3</option>
+                  <option selected>4</option>
+                  <option>5</option>
+                  <option>6</option>
+                  <option>7</option>
+                  <option>8</option>
+                </select>
+              </label>
+              <label>席
+                <select name="seatId" required></select>
+              </label>
+            </div>
+            <div class="grid-2">
+              <label>予約時刻
+                <input name="start" type="hidden" required>
+                <div class="time-selects">
+                  <select name="startHour" aria-label="予約 時"></select>
+                  <select name="startMinute" aria-label="予約 分"></select>
+                </div>
+              </label>
+              <div class="grid-2">
+                <label>枠 時間
+                  <select name="durationHours">
+                    <option value="0">0時間</option>
+                    <option value="1">1時間</option>
+                    <option value="2" selected>2時間</option>
+                    <option value="3">3時間</option>
+                  </select>
+                </label>
+                <label aria-label="分">
+                  <select name="durationMinutes">
+                    <option value="0">0分</option>
+                    <option value="10" selected>10分</option>
+                    <option value="20">20分</option>
+                    <option value="30">30分</option>
+                    <option value="40">40分</option>
+                    <option value="50">50分</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <label>名前・メモ
+              <input name="name" placeholder="例: 佐藤様 4名">
+            </label>
+            <button type="submit">予約を追加</button>
+          </form>
+
+          <form id="searchForm" class="tab-panel hidden" novalidate>
+            <div class="grid-2">
+              <label>来店人数
+                <select name="partySize">
+                  <option>1</option>
+                  <option selected>2</option>
+                  <option>3</option>
+                  <option>4</option>
+                  <option>5</option>
+                  <option>6</option>
+                  <option>7</option>
+                  <option>8</option>
+                </select>
+              </label>
+              <label>希望時刻
+                <input name="start" type="time" step="300" required>
+              </label>
+            </div>
+            <label class="toggle-row">
+              <span>混雑・2時間制の優先順</span>
+              <input name="busyMode" type="checkbox" checked>
+            </label>
+            <button type="button" class="secondary" id="useNowBtn">現在時刻にする</button>
+            <button type="submit">入れる席を確認</button>
+          </form>
+
+          <section class="guide-section primary search-only hidden">
+            <div class="item-title">
+              <strong>おすすめ</strong>
+              <span id="recommendationsMeta">確認後に表示</span>
+            </div>
+            <div id="recommendations" class="list"></div>
+          </section>
+
+          <section class="guide-section secondary-guide search-only hidden">
+            <div class="item-title">
+              <strong>おすすめ</strong>
+              <span id="quickGuideTime"></span>
+            </div>
+            <div id="quickRecommendations" class="list"></div>
+          </section>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>本日のタイムテーブル</h2>
+          <div class="muted">水色: 入店中 / 黄色: 1時間経過 / ピンク: 1時間40分経過 / 緑: 予約</div>
+        </div>
+        <div class="timeline-wrap">
+          <div class="timeline" id="timeline"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>現在着席中・予約</h2>
+          <div>
+            <button class="secondary" id="exportBtn">データ保存</button>
+            <button class="secondary" id="importBtn">データ読み込み</button>
+            <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="eventList" class="list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="addDialog">
+    <form method="dialog" id="addForm" novalidate>
+      <div class="panel-head">
+        <h2>新規追加</h2>
+        <span class="pill" id="addSeat"></span>
+      </div>
+      <div class="panel-body">
+        <div class="grid-3">
+          <label>人数
+            <select name="partySize" required>
+              <option>1</option>
+              <option selected>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option>5</option>
+              <option>6</option>
+              <option>7</option>
+              <option>8</option>
+            </select>
+          </label>
+          <label>席
+            <select name="seatId" required></select>
+          </label>
+          <label>入店時刻
+            <input name="start" type="time" step="300" required>
+          </label>
+        </div>
+        <div class="grid-2">
+          <label>見積もり 時間
+            <select name="durationHours">
+              <option value="0">0時間</option>
+              <option value="1">1時間</option>
+              <option value="2" selected>2時間</option>
+              <option value="3">3時間</option>
+            </select>
+          </label>
+          <label aria-label="分">
+            <select name="durationMinutes">
+              <option value="0">0分</option>
+              <option value="10" selected>10分</option>
+              <option value="20">20分</option>
+              <option value="30">30分</option>
+              <option value="40">40分</option>
+              <option value="50">50分</option>
+            </select>
+          </label>
+        </div>
+        <label class="toggle-row">
+          <span>席余裕あり</span>
+          <input name="limited" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>飲み放題</span>
+          <input name="allYouCanDrink" type="checkbox">
+        </label>
+        <label>名前・メモ
+          <input name="name" placeholder="例: 田中様 / 1時間半利用確認済み">
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="closeAddDialogBtn">閉じる</button>
+        <button value="save">新規</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editDialog">
+    <form method="dialog" id="editForm">
+      <div class="panel-head">
+        <h2>席時間の変更</h2>
+        <span class="pill" id="editSeat"></span>
+      </div>
+      <div class="panel-body">
+        <input name="id" type="hidden">
+        <div class="grid-3">
+          <label>開始
+            <input name="start" type="time" step="300" required>
+          </label>
+          <label>終了予定
+            <input name="end" type="time" required>
+          </label>
+          <div class="grid-2">
+            <label>見積もり 時間
+              <select name="durationHours">
+                <option value="0">0時間</option>
+                <option value="1">1時間</option>
+                <option value="2" selected>2時間</option>
+                <option value="3">3時間</option>
+              </select>
+            </label>
+            <label aria-label="分">
+              <select name="durationMinutes">
+                <option value="0">0分</option>
+                <option value="10" selected>10分</option>
+                <option value="20">20分</option>
+                <option value="30">30分</option>
+                <option value="40">40分</option>
+                <option value="50">50分</option>
+              </select>
+            </label>
+          </div>
+          <label>状態
+            <select name="type">
+              <option value="seated">着席中</option>
+              <option value="reserved">予約</option>
+            </select>
+          </label>
+        </div>
+        <label>名前・メモ
+          <input name="name">
+        </label>
+        <label>人数
+          <select name="partySize">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option>5</option>
+            <option>6</option>
+            <option>7</option>
+            <option>8</option>
+          </select>
+        </label>
+        <label>席変更
+          <select name="seatId" required></select>
+        </label>
+        <label class="toggle-row">
+          <span>飲み放題</span>
+          <input name="allYouCanDrink" type="checkbox">
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="danger" id="deleteBtn">削除</button>
+        <button type="button" class="secondary" id="closeDialogBtn">閉じる</button>
+        <button value="save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_PREFIX = "izakaya-seat-app-v2:";
+    const ACTIVE_DATE_KEY = "izakaya-seat-app-active-date-v2";
+    const dayStart = 16 * 60;
+    const dayEnd = 23 * 60;
+    const slotMinutes = 30;
+    const slots = Array.from({ length: (dayEnd - dayStart) / slotMinutes }, (_, i) => dayStart + i * slotMinutes);
+
+    const seatOptions = [
+      { id: "C1", label: "C1", capacity: 1, units: ["C1"], group: "カウンター 1名席", timeline: true },
+      { id: "C2", label: "C2", capacity: 1, units: ["C2"], group: "カウンター 1名席", timeline: true },
+      { id: "C3", label: "C3", capacity: 1, units: ["C3"], group: "カウンター 1名席", timeline: true },
+      { id: "C4", label: "C4", capacity: 1, units: ["C4"], group: "カウンター 1名席", timeline: true },
+      { id: "C5", label: "C5", capacity: 1, units: ["C5"], group: "カウンター 1名席", timeline: true },
+      { id: "C6", label: "C6", capacity: 1, units: ["C6"], group: "カウンター 1名席", timeline: true },
+      { id: "C7", label: "C7", capacity: 1, units: ["C7"], group: "カウンター 1名席", timeline: true },
+      { id: "C8", label: "C8", capacity: 1, units: ["C8"], group: "カウンター 1名席", timeline: true },
+      { id: "C9", label: "C9", capacity: 1, units: ["C9"], group: "カウンター 1名席", timeline: true },
+      { id: "C1+C2", label: "C1 (1,2)", capacity: 2, units: ["C1", "C2"], group: "カウンター 2名席" },
+      { id: "C2+C3", label: "C2 (2,3)", capacity: 2, units: ["C2", "C3"], group: "カウンター 2名席" },
+      { id: "C3+C4", label: "C3 (3,4)", capacity: 2, units: ["C3", "C4"], group: "カウンター 2名席" },
+      { id: "C4+C5", label: "C4 (4,5)", capacity: 2, units: ["C4", "C5"], group: "カウンター 2名席" },
+      { id: "C6+C7", label: "C6 (6,7)", capacity: 2, units: ["C6", "C7"], group: "カウンター 2名席" },
+      { id: "C7+C8", label: "C7 (7,8)", capacity: 2, units: ["C7", "C8"], group: "カウンター 2名席" },
+      { id: "C8+C9", label: "C8 (8,9)", capacity: 2, units: ["C8", "C9"], group: "カウンター 2名席" },
+
+      { id: "11", label: "個室11", capacity: 4, units: ["11a", "11b"], group: "個室11〜12", timeline: true },
+      { id: "12", label: "個室12", capacity: 4, units: ["12a", "12b"], group: "個室11〜12", timeline: true },
+      { id: "11-6", label: "個室11", capacity: 6, units: ["11a", "11b", "12a"], group: "個室11〜12 組み替え" },
+      { id: "12-2", label: "個室12", capacity: 2, units: ["12b"], group: "個室11〜12 組み替え" },
+
+      { id: "21", label: "21", capacity: 2, units: ["21"], group: "21〜26 2名席", timeline: true },
+      { id: "22", label: "22", capacity: 2, units: ["22"], group: "21〜26 2名席", timeline: true },
+      { id: "23", label: "23", capacity: 2, units: ["23"], group: "21〜26 2名席", timeline: true },
+      { id: "24", label: "24", capacity: 2, units: ["24"], group: "21〜26 2名席", timeline: true },
+      { id: "25", label: "25", capacity: 2, units: ["25"], group: "21〜26 2名席", timeline: true },
+      { id: "26", label: "26", capacity: 2, units: ["26"], group: "21〜26 2名席", timeline: true },
+      { id: "21+22", label: "21 (21,22)", capacity: 4, units: ["21", "22"], group: "21〜25 4名席" },
+      { id: "22+23", label: "22 (22,23)", capacity: 4, units: ["22", "23"], group: "21〜25 4名席" },
+      { id: "23+24", label: "23 (23,24)", capacity: 4, units: ["23", "24"], group: "21〜25 4名席" },
+      { id: "24+25", label: "24 (24,25)", capacity: 4, units: ["24", "25"], group: "21〜25 4名席" },
+      { id: "25+26", label: "25 (25,26)", capacity: 4, units: ["25", "26"], group: "21〜25 4名席" },
+      { id: "21+22+23", label: "21 (21,22,23)", capacity: 6, units: ["21", "22", "23"], group: "21〜24 6名席" },
+      { id: "22+23+24", label: "22 (22,23,24)", capacity: 6, units: ["22", "23", "24"], group: "21〜24 6名席" },
+      { id: "23+24+25", label: "23 (23,24,25)", capacity: 6, units: ["23", "24", "25"], group: "21〜24 6名席" },
+      { id: "24+25+26", label: "24 (24,25,26)", capacity: 6, units: ["24", "25", "26"], group: "21〜24 6名席" },
+
+      { id: "31", label: "個室31", capacity: 4, units: ["31a", "31b"], group: "個室31〜32", timeline: true },
+      { id: "32", label: "個室32", capacity: 4, units: ["32a", "32b"], group: "個室31〜32", timeline: true },
+      { id: "31-6", label: "個室31", capacity: 6, units: ["31a", "31b", "32a"], group: "個室31〜32 組み替え" },
+      { id: "32-2", label: "個室32", capacity: 2, units: ["32b"], group: "個室31〜32 組み替え" },
+
+      { id: "41", label: "41", capacity: 4, units: ["41a", "41b"], group: "41〜43", timeline: true },
+      { id: "42", label: "42", capacity: 4, units: ["42a", "42b"], group: "41〜43", timeline: true },
+      { id: "43", label: "43", capacity: 6, units: ["43a", "43b", "43c"], group: "41〜43", timeline: true },
+      { id: "41-2use", label: "41", capacity: 2, units: ["41a", "41b"], group: "41〜43 2名利用" },
+      { id: "42-2use", label: "42", capacity: 2, units: ["42a", "42b"], group: "41〜43 2名利用" },
+      { id: "43-2use", label: "43", capacity: 2, units: ["43a", "43b", "43c"], group: "41〜43 2名利用" },
+      { id: "40", label: "40", capacity: 2, units: ["40"], group: "例外席", timeline: true },
+      { id: "44", label: "44", capacity: 2, units: ["44"], group: "例外席", timeline: true },
+
+      { id: "45", label: "45", capacity: 2, units: ["45"], group: "45", timeline: true },
+
+      { id: "46", label: "46", capacity: 4, units: ["46a", "46b"], group: "46〜47", timeline: true },
+      { id: "47", label: "47", capacity: 4, units: ["47a", "47b"], group: "46〜47", timeline: true },
+      { id: "46+47", label: "46 (46,47)", capacity: 8, units: ["46a", "46b", "47a", "47b"], group: "46〜47" },
+      { id: "46-2", label: "46", capacity: 2, units: ["46a"], group: "46〜47 2名+6名" },
+      { id: "47-6", label: "47", capacity: 6, units: ["46b", "47a", "47b"], group: "46〜47 2名+6名" },
+      { id: "46-6", label: "46", capacity: 6, units: ["46a", "46b", "47a"], group: "46〜47 6名+2名" },
+      { id: "47-2", label: "47", capacity: 2, units: ["47b"], group: "46〜47 6名+2名" },
+      { id: "48", label: "48", capacity: 2, units: ["48"], group: "例外席", timeline: true }
+    ];
+
+    const seatGroupOrder = [
+      "カウンター 1名席",
+      "カウンター 2名席",
+      "個室11〜12",
+      "個室11〜12 組み替え",
+      "21〜26 2名席",
+      "21〜25 4名席",
+      "21〜24 6名席",
+      "個室31〜32",
+      "個室31〜32 組み替え",
+      "41〜43",
+      "41〜43 2名利用",
+      "45",
+      "46〜47",
+      "46〜47 2名+6名",
+      "46〜47 6名+2名",
+      "例外席"
+    ];
+
+    const displaySeats = seatOptions.filter(seat => seat.timeline).sort((a, b) => {
+      const aForties = /^(40|41|42|43|44|45|46|47|48)$/.test(a.id);
+      const bForties = /^(40|41|42|43|44|45|46|47|48)$/.test(b.id);
+      if (aForties && bForties) return Number(a.id) - Number(b.id);
+      return 0;
+    });
+    const seatById = Object.fromEntries(seatOptions.map(seat => [seat.id, seat]));
+
+    const nowText = document.getElementById("nowText");
+    const countText = document.getElementById("countText");
+    const timeline = document.getElementById("timeline");
+    const eventList = document.getElementById("eventList");
+    const recommendations = document.getElementById("recommendations");
+    const recommendationsMeta = document.getElementById("recommendationsMeta");
+    const quickRecommendations = document.getElementById("quickRecommendations");
+    const quickGuideTime = document.getElementById("quickGuideTime");
+    const walkinQuickRecommendations = document.getElementById("walkinQuickRecommendations");
+    const walkinQuickGuideTime = document.getElementById("walkinQuickGuideTime");
+    const businessDateInput = document.getElementById("businessDate");
+    const testNowTimeInput = document.getElementById("testNowTime");
+    const clearTestNowBtn = document.getElementById("clearTestNowBtn");
+    const walkinForm = document.getElementById("walkinForm");
+    const reserveForm = document.getElementById("reserveForm");
+    const searchForm = document.getElementById("searchForm");
+    const addDialog = document.getElementById("addDialog");
+    const addForm = document.getElementById("addForm");
+    const editDialog = document.getElementById("editDialog");
+    const editForm = document.getElementById("editForm");
+
+    let currentDate = localStorage.getItem(ACTIVE_DATE_KEY) || todayDateString();
+    businessDateInput.value = currentDate;
+    let events = loadEvents();
+
+    function minutesToTime(total) {
+      const wrapped = ((total % 1440) + 1440) % 1440;
+      const hours = String(Math.floor(wrapped / 60)).padStart(2, "0");
+      const minutes = String(wrapped % 60).padStart(2, "0");
+      return `${hours}:${minutes}`;
+    }
+
+    function timeToMinutes(value) {
+      const [hours, minutes] = value.split(":").map(Number);
+      const total = hours * 60 + minutes;
+      if (total < 6 * 60) return total + 1440;
+      if (total < dayStart) return dayStart;
+      return total;
+    }
+
+    function roundUpMinutes(total, step) {
+      return Math.ceil(total / step) * step;
+    }
+
+    function setStartField(form, total) {
+      const value = minutesToTime(Math.min(total, dayEnd));
+      form.elements.start.value = value;
+      if (form.elements.startHour && form.elements.startMinute) {
+        const [hour, minute] = value.split(":");
+        form.elements.startHour.value = hour;
+        form.elements.startMinute.value = minute;
+      }
+    }
+
+    function syncTimeSelect(form) {
+      if (!form.elements.startHour || !form.elements.startMinute) return;
+      form.elements.start.value = `${form.elements.startHour.value}:${form.elements.startMinute.value}`;
+    }
+
+    function displayDuration(minutes) {
+      if (minutes <= 0) return "すぐ";
+      if (minutes < 60) return `${minutes}分後`;
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return m ? `${h}時間${m}分後` : `${h}時間後`;
+    }
+
+    function formDuration(form) {
+      return Number(form.elements.durationHours.value) * 60 + Number(form.elements.durationMinutes.value);
+    }
+
+    function setDurationFields(form, minutes) {
+      const safeMinutes = Math.max(0, Math.min(230, Math.round(minutes / 10) * 10));
+      form.elements.durationHours.value = String(Math.floor(safeMinutes / 60));
+      form.elements.durationMinutes.value = String(safeMinutes % 60);
+    }
+
+    function cappedEnd(start, duration) {
+      return Math.min(start + duration, dayEnd);
+    }
+
+    function clockMinutes() {
+      if (testNowTimeInput.value) {
+        return timeToMinutes(testNowTimeInput.value);
+      }
+      const d = new Date();
+      const total = d.getHours() * 60 + d.getMinutes();
+      return total < 6 * 60 ? total + 1440 : total;
+    }
+
+    function nowMinutes() {
+      return clockMinutes();
+    }
+
+    function currentGuideStart() {
+      const businessTime = clockMinutes();
+      const rounded = roundUpMinutes(businessTime, 5);
+      return Math.min(Math.max(rounded, dayStart), dayEnd);
+    }
+
+    function todayDateString() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function storageKey(date = currentDate) {
+      return `${STORAGE_PREFIX}${date}`;
+    }
+
+    function loadEvents() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey()) || "null");
+        if (Array.isArray(saved)) return saved;
+      } catch {}
+      return demoEvents();
+    }
+
+    function saveEvents() {
+      localStorage.setItem(storageKey(), JSON.stringify(events));
+      localStorage.setItem(ACTIVE_DATE_KEY, currentDate);
+    }
+
+    function demoEvents() {
+      return [];
+    }
+
+    function makeEvent({ type, seatId, partySize, start, duration, name, limited = true, allYouCanDrink = false }) {
+      return {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        type,
+        seatId,
+        partySize: Number(partySize),
+        start: Number(start),
+        end: cappedEnd(Number(start), Number(duration)),
+        name: name || (type === "reserved" ? "予約" : "入店"),
+        limited,
+        allYouCanDrink
+      };
+    }
+
+    function seedFormTimes() {
+      const rounded = currentGuideStart();
+      setStartField(walkinForm, rounded);
+      setStartField(addForm, rounded);
+      setStartField(reserveForm, roundUpMinutes(rounded + 60, 10));
+      setStartField(searchForm, rounded);
+    }
+
+    function populateTimeSelects() {
+      const hourOptions = [];
+      for (let hour = 16; hour <= 22; hour += 1) {
+        hourOptions.push(`<option value="${String(hour).padStart(2, "0")}">${hour}時</option>`);
+      }
+      const minuteOptions = [];
+      for (let minute = 0; minute <= 50; minute += 10) {
+        minuteOptions.push(`<option value="${String(minute).padStart(2, "0")}">${minute}分</option>`);
+      }
+      reserveForm.elements.startHour.innerHTML = hourOptions.join("");
+      reserveForm.elements.startMinute.innerHTML = minuteOptions.join("");
+      reserveForm.elements.startHour.addEventListener("change", () => syncTimeSelect(reserveForm));
+      reserveForm.elements.startMinute.addEventListener("change", () => syncTimeSelect(reserveForm));
+    }
+
+    function populateSeats() {
+      const html = seatGroupOrder.map(group => {
+        const seats = seatOptions.filter(seat => seat.group === group);
+        if (!seats.length) return "";
+        return `
+          <optgroup label="${escapeHtml(group)}">
+            ${seats.map(seat => `<option value="${seat.id}">${escapeHtml(seat.label)} / ${seat.capacity}名</option>`).join("")}
+          </optgroup>
+        `;
+      }).join("");
+      walkinForm.elements.seatId.innerHTML = html;
+      reserveForm.elements.seatId.innerHTML = html;
+      addForm.elements.seatId.innerHTML = html;
+      editForm.elements.seatId.innerHTML = html;
+    }
+
+    function overlaps(aStart, aEnd, bStart, bEnd) {
+      return aStart < bEnd && bStart < aEnd;
+    }
+
+    function seatConflicts(event, seat, start, end) {
+      const units = new Set(seat.units);
+      return eventUnits(event).some(unit => units.has(unit)) && overlaps(start, end, event.start, event.end);
+    }
+
+    function findSeatConflicts(seatId, start, end, ignoreId = null) {
+      const seat = seatById[seatId];
+      if (!seat) return [];
+      return events.filter(event => event.id !== ignoreId && seatConflicts(event, seat, start, end));
+    }
+
+    function eventUnits(event) {
+      return seatById[event.seatId]?.units || [event.seatId];
+    }
+
+    function seatFloor(seat) {
+      if (!seat) return "other";
+      if (seat.group?.includes("個室")) return "room";
+      if (seat.id.startsWith("C") || seat.group?.startsWith("21")) return "main";
+      if (/^(40|41|42|43|44|45|46|47|48)/.test(seat.id)) return "forties";
+      return "other";
+    }
+
+    function activeLateFloorCounts(start) {
+      const counts = { main: 0, forties: 0 };
+      for (const event of events) {
+        if (!overlaps(start, start + 30, event.start, event.end)) continue;
+        const floor = seatFloor(seatById[event.seatId]);
+        if (floor === "main" || floor === "forties") counts[floor] += 1;
+      }
+      return counts;
+    }
+
+    function activeEventCount(start) {
+      return events.filter(event => overlaps(start, start + 30, event.start, event.end)).length;
+    }
+
+    function seatPriorityScore(seat, partySize, start, busyMode) {
+      let score = 0;
+      const floor = seatFloor(seat);
+      const isTwo = Number(partySize) === 2;
+      const party = Number(partySize);
+      const noGuestsNow = activeEventCount(start) === 0;
+
+      if (party === 1 && /^C[1-9]$/.test(seat.id)) {
+        const counterNumber = Number(seat.id.slice(1));
+        if (counterNumber <= 5) {
+          score -= 30;
+          const occupied = events
+            .filter(event => overlaps(start, start + 30, event.start, event.end))
+            .flatMap(event => eventUnits(event))
+            .map(unit => /^C[1-5]$/.test(unit) ? Number(unit.slice(1)) : null)
+            .filter(Boolean);
+          if (occupied.length) {
+            const nearest = Math.min(...occupied.map(number => Math.abs(number - counterNumber)));
+            score -= nearest * 6;
+          } else {
+            const order = [1, 5, 4, 2, 3];
+            score += order.indexOf(counterNumber);
+          }
+        } else {
+          score += 20 + counterNumber;
+        }
+      }
+
+      if (party >= 5 && party <= 6) {
+        if (seat.id === "43") score -= 160;
+        if (seat.id === "46-6" || seat.id === "47-6") score -= 130;
+        if (seat.id === "46+47") score -= 60;
+        if (seat.group?.includes("21") && seat.capacity >= 6) score -= 85;
+        if (floor === "room") score += 90;
+      }
+
+      if (noGuestsNow && party >= 2 && party <= 4) {
+        const openingPriority = ["41", "46", "21+22", "22+23", "42", "47"];
+        const index = openingPriority.indexOf(seat.id);
+        if (index >= 0) score -= 80 - index * 8;
+        if (floor === "room") score += 80;
+      }
+
+      if (start >= 20 * 60 + 30 && floor === "room") score += 45;
+
+      if (start >= 21 * 60 + 30) {
+        const activeCount = activeEventCount(start);
+        const counts = activeLateFloorCounts(start);
+        if (activeCount <= 3 && (counts.main || counts.forties)) {
+          const targetFloor = counts.forties > counts.main ? "forties" : "main";
+          if (floor !== "room" && floor !== targetFloor) score += 30;
+          if (floor === targetFloor) score -= 10;
+        }
+      }
+
+      if (isTwo && busyMode) {
+        if (seat.capacity === 2) score -= 18;
+        if (floor === "main") score -= 10;
+        if (seat.capacity > 2) score += 24;
+      }
+
+      if (isTwo && !busyMode) {
+        if (seat.capacity >= 4 && floor !== "room") score -= 16;
+        if (seat.id === "21+22" || seat.id === "41") score -= 12;
+        if (seat.capacity === 2) score += 8;
+      }
+
+      score += Math.max(0, seat.capacity - Number(partySize)) * (busyMode ? 4 : 1);
+      return score;
+    }
+
+    function findAvailableSeats(partySize, desiredStart, duration = 130, options = {}) {
+      const busyMode = options.busyMode !== false;
+      const candidates = seatOptions.filter(seat => seat.capacity >= partySize);
+      return candidates.map(seat => {
+        let start = desiredStart;
+        while (start < dayEnd) {
+          const end = cappedEnd(start, duration);
+          const conflict = events.some(event => seatConflicts(event, seat, start, end));
+          if (!conflict) {
+            return { seat, start, wait: start - desiredStart, end, score: seatPriorityScore(seat, partySize, start, busyMode) };
+          }
+          const blockingEnds = events
+            .filter(event => seatConflicts(event, seat, start, end))
+            .map(event => event.end);
+          start = Math.min(...blockingEnds);
+        }
+        return null;
+      }).filter(Boolean).sort((a, b) => (a.wait + a.score) - (b.wait + b.score) || a.wait - b.wait || a.seat.capacity - b.seat.capacity).slice(0, 5);
+    }
+
+    function renderConflictMessage({ seatId, partySize, start, duration, conflicts, busyMode = true }) {
+      const seat = seatById[seatId];
+      const displayEnd = cappedEnd(start, duration);
+      const alternatives = findAvailableSeats(Number(partySize), start, duration, { busyMode })
+        .filter(result => result.seat.id !== seatId);
+      recommendations.innerHTML = `
+        <div class="recommendation error">
+          <div class="rec-row">
+            <strong>${seat?.label || seatId} は時間がかぶっています</strong>
+            <span>登録なし</span>
+          </div>
+          <div class="muted">
+            希望 ${minutesToTime(start)}-${minutesToTime(displayEnd)} /
+            重複: ${conflicts.map(item => `${seatById[item.seatId]?.label || item.seatId} ${minutesToTime(item.start)}-${minutesToTime(item.end)}`).join("、")}
+          </div>
+        </div>
+        ${alternatives.map(result => `
+          <div class="recommendation">
+            <div class="rec-row">
+              <strong>代わり: ${result.seat.label} / ${result.seat.capacity}名席</strong>
+              <span>${displayDuration(result.wait)}</span>
+            </div>
+            <div class="muted">${minutesToTime(result.start)}-${minutesToTime(result.end)} に案内可能</div>
+          </div>
+        `).join("") || `<div class="recommendation"><strong>代わりの席が見つかりません。</strong></div>`}
+      `;
+    }
+
+    function validateAndAddEvent(form, type) {
+      syncTimeSelect(form);
+      const data = new FormData(form);
+      if (!data.get("start")) {
+        recommendations.innerHTML = `<div class="recommendation error"><strong>時刻を入力してください。</strong></div>`;
+        return false;
+      }
+      const start = timeToMinutes(data.get("start"));
+      const duration = formDuration(form);
+      const seatId = data.get("seatId");
+      const partySize = Number(data.get("partySize"));
+      const busyMode = type === "seated" ? data.get("limited") !== "on" : true;
+      if (duration <= 0) {
+        recommendations.innerHTML = `<div class="recommendation error"><strong>見積もり時間を入れてください。</strong></div>`;
+        return false;
+      }
+      const end = cappedEnd(start, duration);
+      const conflicts = findSeatConflicts(seatId, start, end);
+      if (conflicts.length) {
+        renderConflictMessage({ seatId, partySize, start, duration, conflicts, busyMode });
+        return false;
+      }
+      events.push(makeEvent({
+        type,
+        seatId,
+        partySize,
+        start,
+        duration,
+        name: data.get("name"),
+        limited: busyMode,
+        allYouCanDrink: type === "seated" ? data.get("allYouCanDrink") === "on" : false
+      }));
+      saveEvents();
+      renderRecommendations(null);
+      if (type === "seated") setStartField(walkinForm, currentGuideStart());
+      renderAll();
+      return true;
+    }
+
+    function eventStatus(event) {
+      if (event.type === "reserved") return "status-reserved";
+      const elapsed = nowMinutes() - event.start;
+      if (elapsed >= 100) return "status-danger";
+      if (elapsed >= 60) return "status-warn";
+      return "status-normal";
+    }
+
+    function drinkBadge(event) {
+      return event.allYouCanDrink ? `<span class="drink-badge">飲放</span>` : "";
+    }
+
+    function eventTimelineRows(event) {
+      const units = new Set(eventUnits(event));
+      return displaySeats
+        .map((seat, index) => seat.units.some(unit => units.has(unit)) ? index : -1)
+        .filter(index => index >= 0);
+    }
+
+    function renderTimeline() {
+      const rows = [];
+      rows.push(`<div class="time-row"><div class="time-cell corner">席</div>`);
+      for (const slot of slots) rows.push(`<div class="time-cell">${minutesToTime(slot)}</div>`);
+      rows.push(`</div>`);
+
+      for (let seatIndex = 0; seatIndex < displaySeats.length; seatIndex += 1) {
+        const seat = displaySeats[seatIndex];
+        rows.push(`<div class="seat-row"><div class="seat-label">${seat.label}<span>${seat.capacity}名</span></div>`);
+        for (const slot of slots) {
+          rows.push(`<div class="slot" data-seat-id="${seat.id}" data-slot-start="${slot}"></div>`);
+        }
+        const seatEvents = events
+          .map(event => ({ event, rowIndexes: eventTimelineRows(event) }))
+          .filter(item => item.rowIndexes[0] === seatIndex && overlaps(dayStart, dayEnd, item.event.start, item.event.end));
+        for (const { event, rowIndexes } of seatEvents) {
+          const clippedStart = Math.max(event.start, dayStart);
+          const clippedEnd = Math.min(event.end, dayEnd);
+          const left = 96 + ((clippedStart - dayStart) / slotMinutes) * 64 + 4;
+          const width = Math.max(56, ((clippedEnd - clippedStart) / slotMinutes) * 64 - 8);
+          const rowSpan = Math.max(1, rowIndexes[rowIndexes.length - 1] - rowIndexes[0] + 1);
+          const height = Math.max(48, rowSpan * 62 - 14);
+          rows.push(`
+            <div class="booking ${eventStatus(event)}" data-id="${event.id}" style="--booking-left: ${left}px; --booking-width: ${width}px; --booking-height: ${height}px;">
+              <strong>${escapeHtml(event.name)} ${event.partySize}名${drinkBadge(event)}</strong>
+              <small>${minutesToTime(event.start)}-${minutesToTime(clippedEnd)} / ${seatById[event.seatId]?.label || event.seatId}</small>
+            </div>
+          `);
+        }
+        rows.push(`</div>`);
+      }
+      timeline.innerHTML = rows.join("");
+    }
+
+    function renderList() {
+      const sorted = [...events].sort((a, b) => a.start - b.start);
+      eventList.innerHTML = sorted.map(event => {
+        const seat = seatById[event.seatId];
+        const remaining = event.end - nowMinutes();
+        const state = event.type === "reserved" ? "予約" : "着席中";
+        return `
+          <article class="list-item">
+            <div class="item-title">
+              <strong>${escapeHtml(event.name)} / ${event.partySize}名${drinkBadge(event)}</strong>
+              <span>${state}</span>
+            </div>
+            <div class="muted">${seat?.label || event.seatId}　${minutesToTime(event.start)}-${minutesToTime(event.end)}　${event.type === "seated" ? `残り ${displayDuration(Math.max(0, remaining))}` : ""}</div>
+            <div class="item-actions">
+              <button class="secondary" data-extend="10" data-id="${event.id}">+10分</button>
+              <button class="secondary" data-extend="30" data-id="${event.id}">+30分</button>
+              <button data-edit="${event.id}">編集</button>
+            </div>
+          </article>
+        `;
+      }).join("") || `<div class="muted">まだ予約・着席がありません。</div>`;
+      countText.textContent = `登録 ${events.length}件`;
+    }
+
+    function renderRecommendations(results) {
+      if (!results) {
+        recommendations.innerHTML = "";
+        recommendationsMeta.textContent = "確認後に表示";
+        return;
+      }
+      recommendations.innerHTML = results.map(result => `
+        <div class="recommendation">
+          <div class="rec-row">
+            <strong>${result.seat.label} / ${result.seat.capacity}名席</strong>
+            <span>${displayDuration(result.wait)}</span>
+          </div>
+          <div class="muted">${minutesToTime(result.start)}-${minutesToTime(result.end)} に案内可能</div>
+        </div>
+      `).join("") || `<div class="recommendation"><strong>今日の範囲では空きが見つかりません。</strong></div>`;
+    }
+
+    function runSearchRecommendations() {
+      const data = new FormData(searchForm);
+      if (!data.get("start")) {
+        recommendationsMeta.textContent = "未入力";
+        recommendations.innerHTML = `<div class="recommendation error"><strong>希望時刻を入力してください。</strong></div>`;
+        return;
+      }
+      const partySize = Number(data.get("partySize"));
+      const start = timeToMinutes(data.get("start"));
+      recommendationsMeta.textContent = `${partySize}名 / ${minutesToTime(start)}`;
+      renderRecommendations(findAvailableSeats(partySize, start, 130, { busyMode: data.get("busyMode") === "on" }));
+    }
+
+    function renderQuickRecommendations() {
+      const start = currentGuideStart();
+      const groups = [
+        { label: "1名", size: 1 },
+        { label: "2名", size: 2 },
+        { label: "3〜4名", size: 4 },
+        { label: "5〜6名", size: 6 },
+        { label: "7〜8名", size: 8 }
+      ];
+      const buildHtml = busyMode => groups.map(group => {
+          const best = findAvailableSeats(group.size, start, 130, { busyMode })[0];
+          if (!best) {
+            return `
+              <div class="recommendation">
+                <div class="rec-row">
+                  <strong>${group.label}</strong>
+                  <span>空きなし</span>
+                </div>
+                <div class="muted">23:00までの範囲では候補なし</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="recommendation">
+              <div class="rec-row">
+                <strong>${group.label}: ${best.seat.label}</strong>
+                <span>${displayDuration(best.wait)}</span>
+              </div>
+              <div class="muted">${minutesToTime(best.start)}-${minutesToTime(best.end)} / ${best.seat.capacity}名席</div>
+            </div>
+          `;
+        }).join("");
+      quickGuideTime.textContent = minutesToTime(start);
+      quickRecommendations.innerHTML = buildHtml(searchForm.elements.busyMode.checked);
+      walkinQuickGuideTime.textContent = minutesToTime(start);
+      walkinQuickRecommendations.innerHTML = buildHtml(!walkinForm.elements.limited.checked);
+    }
+
+    function renderAll() {
+      nowText.textContent = testNowTimeInput.value
+        ? `現在 ${minutesToTime(nowMinutes())} テスト`
+        : `現在 ${minutesToTime(nowMinutes())}`;
+      renderTimeline();
+      renderList();
+      renderQuickRecommendations();
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function activateTab(tabName) {
+      const button = document.querySelector(`.tabs button[data-tab="${tabName}"]`);
+      if (!button) return;
+      document.querySelectorAll(".tabs button").forEach(item => item.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(item => item.classList.add("hidden"));
+      document.querySelectorAll(".search-only").forEach(item => item.classList.toggle("hidden", tabName !== "search"));
+      document.querySelectorAll(".walkin-only").forEach(item => item.classList.toggle("hidden", tabName !== "walkin"));
+      button.classList.add("active");
+      document.getElementById(`${tabName}Form`).classList.remove("hidden");
+    }
+
+    document.querySelectorAll(".tabs button").forEach(button => {
+      button.addEventListener("click", () => {
+        activateTab(button.dataset.tab);
+      });
+    });
+
+    walkinForm.addEventListener("submit", event => {
+      event.preventDefault();
+      validateAndAddEvent(walkinForm, "seated");
+    });
+
+    reserveForm.addEventListener("submit", event => {
+      event.preventDefault();
+      validateAndAddEvent(reserveForm, "reserved");
+    });
+
+    addForm.addEventListener("submit", event => {
+      event.preventDefault();
+      if (validateAndAddEvent(addForm, "seated")) {
+        addDialog.close();
+      }
+    });
+
+    searchForm.addEventListener("submit", event => {
+      event.preventDefault();
+      runSearchRecommendations();
+    });
+
+    document.getElementById("useNowBtn").addEventListener("click", () => {
+      searchForm.elements.start.value = minutesToTime(currentGuideStart());
+      runSearchRecommendations();
+    });
+
+    searchForm.elements.busyMode.addEventListener("change", renderQuickRecommendations);
+    walkinForm.elements.limited.addEventListener("change", renderQuickRecommendations);
+
+    testNowTimeInput.addEventListener("change", () => {
+      seedFormTimes();
+      renderAll();
+    });
+
+    clearTestNowBtn.addEventListener("click", () => {
+      testNowTimeInput.value = "";
+      seedFormTimes();
+      renderAll();
+    });
+
+    document.body.addEventListener("click", event => {
+      const booking = event.target.closest("[data-id]");
+      const editButton = event.target.closest("[data-edit]");
+      const extendButton = event.target.closest("[data-extend]");
+      const slot = event.target.closest(".slot[data-seat-id]");
+      if (extendButton) {
+        const item = events.find(row => row.id === extendButton.dataset.id);
+        if (item) item.end = Math.min(dayEnd, item.end + Number(extendButton.dataset.extend));
+        saveEvents();
+        renderAll();
+        return;
+      }
+      if (editButton) {
+        openEdit(editButton.dataset.edit);
+        return;
+      }
+      if (booking && booking.classList.contains("booking")) {
+        openEdit(booking.dataset.id);
+        return;
+      }
+      if (slot) {
+        openAdd(slot.dataset.seatId);
+      }
+    });
+
+    function openAdd(seatId) {
+      addForm.elements.partySize.value = "2";
+      addForm.elements.seatId.value = seatId;
+      setStartField(addForm, currentGuideStart());
+      setDurationFields(addForm, 130);
+      addForm.elements.limited.checked = false;
+      addForm.elements.allYouCanDrink.checked = false;
+      addForm.elements.name.value = "";
+      document.getElementById("addSeat").textContent = seatById[seatId]?.label || seatId;
+      addDialog.showModal();
+    }
+
+    function openEdit(id) {
+      const item = events.find(row => row.id === id);
+      if (!item) return;
+      editForm.elements.id.value = item.id;
+      editForm.elements.start.value = minutesToTime(item.start);
+      editForm.elements.end.value = minutesToTime(item.end);
+      setDurationFields(editForm, item.end - item.start);
+      editForm.elements.type.value = item.type;
+      editForm.elements.name.value = item.name;
+      editForm.elements.partySize.value = item.partySize;
+      editForm.elements.seatId.value = item.seatId;
+      editForm.elements.allYouCanDrink.checked = !!item.allYouCanDrink;
+      document.getElementById("editSeat").textContent = seatById[item.seatId]?.label || item.seatId;
+      editDialog.showModal();
+    }
+
+    editForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const id = editForm.elements.id.value;
+      const item = events.find(row => row.id === id);
+      if (!item) return;
+      const nextStart = timeToMinutes(editForm.elements.start.value);
+      const nextDuration = formDuration(editForm);
+      if (nextDuration <= 0) {
+        recommendations.innerHTML = `<div class="recommendation error"><strong>見積もり時間を入れてください。</strong></div>`;
+        editDialog.close();
+        return;
+      }
+      const nextEnd = cappedEnd(nextStart, nextDuration);
+      const nextSeatId = editForm.elements.seatId.value;
+      const conflicts = findSeatConflicts(nextSeatId, nextStart, nextEnd, item.id);
+      if (conflicts.length) {
+        renderConflictMessage({
+          seatId: nextSeatId,
+          partySize: Number(editForm.elements.partySize.value),
+          start: nextStart,
+          duration: nextDuration,
+          conflicts,
+          busyMode: item.limited !== false
+        });
+        editDialog.close();
+        return;
+      }
+      item.start = nextStart;
+      item.end = nextEnd;
+      item.seatId = nextSeatId;
+      item.type = editForm.elements.type.value;
+      item.name = editForm.elements.name.value;
+      item.partySize = Number(editForm.elements.partySize.value);
+      item.allYouCanDrink = editForm.elements.allYouCanDrink.checked;
+      saveEvents();
+      editDialog.close();
+      renderAll();
+    });
+
+    document.getElementById("deleteBtn").addEventListener("click", () => {
+      const id = editForm.elements.id.value;
+      events = events.filter(row => row.id !== id);
+      saveEvents();
+      editDialog.close();
+      renderAll();
+    });
+
+    document.getElementById("closeDialogBtn").addEventListener("click", () => editDialog.close());
+    document.getElementById("closeAddDialogBtn").addEventListener("click", () => addDialog.close());
+
+    addForm.elements.seatId.addEventListener("change", () => {
+      const seatId = addForm.elements.seatId.value;
+      document.getElementById("addSeat").textContent = seatById[seatId]?.label || seatId;
+    });
+
+    function syncEditEndFromDuration() {
+      const start = timeToMinutes(editForm.elements.start.value);
+      const duration = formDuration(editForm) || 130;
+      editForm.elements.end.value = minutesToTime(cappedEnd(start, duration));
+    }
+
+    function syncEditDurationFromEnd() {
+      const start = timeToMinutes(editForm.elements.start.value);
+      const end = timeToMinutes(editForm.elements.end.value);
+      setDurationFields(editForm, Math.max(0, end - start));
+    }
+
+    editForm.elements.start.addEventListener("change", syncEditEndFromDuration);
+    editForm.elements.durationHours.addEventListener("change", syncEditEndFromDuration);
+    editForm.elements.durationMinutes.addEventListener("change", syncEditEndFromDuration);
+    editForm.elements.end.addEventListener("change", syncEditDurationFromEnd);
+    editForm.elements.seatId.addEventListener("change", () => {
+      const seatId = editForm.elements.seatId.value;
+      document.getElementById("editSeat").textContent = seatById[seatId]?.label || seatId;
+    });
+
+    businessDateInput.addEventListener("change", () => {
+      currentDate = businessDateInput.value || todayDateString();
+      localStorage.setItem(ACTIVE_DATE_KEY, currentDate);
+      events = loadEvents();
+      renderRecommendations(null);
+      seedFormTimes();
+      renderAll();
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      const ok = confirm(`${currentDate} の予約・着席データを空にします。よろしいですか？`);
+      if (!ok) return;
+      events = [];
+      saveEvents();
+      renderRecommendations(null);
+      renderAll();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", async () => {
+      const backup = {
+        app: "izakaya-seat-app",
+        version: 2,
+        date: currentDate,
+        events
+      };
+      const text = JSON.stringify(backup, null, 2);
+      const blob = new Blob([text], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `izakaya-${currentDate}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("データを保存しました。念のためクリップボードにもコピーしました。");
+      } catch {
+        alert("データを保存しました。");
+      }
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const importedEvents = Array.isArray(parsed) ? parsed : parsed.events;
+        if (!Array.isArray(importedEvents)) throw new Error("invalid data");
+        const nextDate = parsed.date || currentDate;
+        const ok = confirm(`${nextDate} に ${importedEvents.length}件のデータを読み込みます。今の同じ日付のデータは上書きされます。`);
+        if (!ok) return;
+        currentDate = nextDate;
+        businessDateInput.value = currentDate;
+        events = importedEvents;
+        saveEvents();
+        renderRecommendations(null);
+        seedFormTimes();
+        renderAll();
+      } catch {
+        alert("読み込めないデータです。保存したJSONファイルを選んでください。");
+      } finally {
+        event.target.value = "";
+      }
+    });
+
+    populateSeats();
+    populateTimeSelects();
+    seedFormTimes();
+    renderAll();
+    setInterval(renderAll, 60 * 1000);
+  </script>
+</body>
+</html>
